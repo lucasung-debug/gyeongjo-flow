@@ -1,0 +1,17 @@
+# 경조화환 주문 자동화 (gyeongjo-flow)
+
+> 사내 경조화환 신청·발주·정산 자동화 흐름을 더미 데이터로 재현한 privacy-conscious HR automation demo. 비개발자 HR 담당자가 여러 AI를 오케스트레이션해 만든 Vibe Coding 포트폴리오 사례.
+
+원 사례: Google Apps Script + MAKE 기반 사내 경조화환 주문 시스템. 휴먼에러 0, 반복 행정 90% 절감.
+공개 데모의 모든 데이터(이름·사번·거래처·금액)는 가상의 더미 값이며 실제 개인정보·기업 비밀을 포함하지 않습니다.
+
+## 흐름
+- 보안 로그인: 사번 + 생년월일을 인사 DB와 대조해 정합성 검증
+- 표준 신청 폼: 경조 구분 선택 시 화환·거래처·금액 자동 배정
+- 시트 자동 적재: 제출 즉시 대장에 행 추가
+- 자동 알림(MAKE): 업체 발주 / 담당자 접수 / 팀장 결재 동시 발송
+- 월말 정산: 복리후생비 분류 + 세금계산서 리스트 CSV 추출
+
+## Links
+- Live: https://lucasung-debug.github.io/gyeongjo-flow/
+- Repo: https://github.com/lucasung-debug/gyeongjo-flow

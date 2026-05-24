@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>경조화환 주문 자동화 · HR Ops Demo</title>
+<meta name="description" content="사내 경조화환 신청·발주·정산 자동화 흐름을 더미 데이터로 재현한 privacy-conscious HR automation demo." />
+<link rel="preconnect" href="https://cdn.jsdelivr.net" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+<link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+<div class="bg-grid" aria-hidden="true"></div>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <div class="brand">
+      <span class="brand-mark">🌿</span>
+      <div class="brand-text">
+        <strong>경조화환 주문 자동화</strong>
+        <span>HR Operations · GAS + MAKE 재현 데모</span>
+      </div>
+    </div>
+    <span class="demo-badge">DEMO · 더미 데이터</span>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <h1>카톡·문자 건별 신청을 <span class="hl">한 번의 흐름</span>으로</h1>
+    <p class="lead">사번·생년월일 검증 로그인 → 표준 신청 → 시트 자동 적재 → 자동 발주·결재 알림 → 월말 회계 정산까지.
+       실제 사내 운영 사례를 <strong>개인정보 없는 더미 데이터</strong>로 재현했습니다.</p>
+  </section>
+
+  <section class="kpis" id="kpiRow" aria-label="핵심 성과 지표"></section>
+
+  <div class="grid">
+
+    <!-- LEFT: interactive flow -->
+    <section class="panel flow-panel">
+      <div class="steps-head">
+        <h2>신청 흐름</h2>
+        <div class="step-dots" id="stepDots" aria-hidden="true"></div>
+      </div>
+
+      <!-- step 1: login -->
+      <div class="step-card" id="step-login">
+        <div class="step-tag">STEP 1 · 보안 로그인</div>
+        <p class="step-desc">사번과 생년월일을 사내 인사 DB와 대조해 <b>정합성</b>을 검증합니다. (구글 폼의 익명·중복 신청 문제 해결)</p>
+        <div class="field-row">
+          <label>사번
+            <input id="inEmpno" inputmode="numeric" placeholder="예: 1001" autocomplete="off" />
+          </label>
+          <label>생년월일
+            <input id="inBirth" placeholder="예: 1988-03-15" autocomplete="off" />
+          </label>
+        </div>
+        <button class="btn primary" id="btnLogin">로그인 · 정합성 검증</button>
+        <p class="hint" id="loginHint">데모 계정 · 사번 <b>1001</b> / 생년월일 <b>1988-03-15</b></p>
+        <p class="err" id="loginErr" hidden>일치하는 직원 정보가 없습니다. 데모 계정으로 시도해 보세요.</p>
+      </div>
+
+      <!-- step 2: form -->
+      <div class="step-card locked" id="step-form">
+        <div class="step-tag">STEP 2 · 경조화환 신청</div>
+        <div class="who" id="whoLine"></div>
+        <div class="field-row">
+          <label>경조 구분
+            <select id="inType"></select>
+          </label>
+          <label>대상 관계
+            <select id="inRel"></select>
+          </label>
+        </div>
+        <div class="field-row">
+          <label>발생 일시
+            <input id="inDate" type="date" />
+          </label>
+          <label>장소 (장례식장 / 예식장)
+            <input id="inPlace" placeholder="예: 서울추모공원 3호실" autocomplete="off" />
+          </label>
+        </div>
+        <div class="field-row">
+          <label class="full">증빙 첨부 (부고장 / 청첩장)
+            <div class="file-fake" id="fileFake">
+              <span id="fileName">파일을 선택하세요</span>
+              <button type="button" class="btn ghost sm" id="btnFile">샘플 첨부</button>
+            </div>
+          </label>
+        </div>
+        <div class="auto-row" id="autoRow"></div>
+        <button class="btn primary" id="btnSubmit">신청 제출</button>
+      </div>
+
+      <!-- step 3 done -->
+      <div class="step-card locked done-card" id="step-done">
+        <div class="step-tag ok">STEP 3 · 신청 완료</div>
+        <p class="step-desc">신청이 시트에 자동 적재되고, 자동 알림과 정산 반영이 끝났습니다. 우측 패널을 확인하세요.</p>
+        <button class="btn ghost" id="btnReset">새 신청 시작</button>
+      </div>
+    </section>
+
+    <!-- RIGHT: live automation -->
+    <aside class="panel auto-panel">
+      <div class="sub-block">
+        <div class="block-head">
+          <h3>📄 Google Sheets <span class="live-dot">live</span></h3>
+          <span class="block-sub">신청 즉시 자동 적재</span>
+        </div>
+        <div class="sheet-scroll">
+          <table class="sheet" id="sheet">
+            <thead>
+              <tr><th>신청일시</th><th>신청자</th><th>구분</th><th>대상</th><th>장소</th><th>화환</th><th>금액</th><th>상태</th></tr>
+            </thead>
+            <tbody id="sheetBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="sub-block">
+        <div class="block-head">
+          <h3>⚡ MAKE 자동 알림</h3>
+          <span class="block-sub">제출 시 3채널 동시 발송</span>
+        </div>
+        <div class="mails" id="mails"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- settlement -->
+  <section class="panel settle-panel">
+    <div class="block-head">
+      <h3>🧾 월말 회계 정산</h3>
+      <span class="block-sub">계정과목 자동 분류 · 세금계산서 발행 리스트 원클릭 추출</span>
+    </div>
+    <div class="settle-grid">
+      <div class="settle-table-wrap">
+        <table class="sheet settle" id="settleTable">
+          <thead>
+            <tr><th>일자</th><th>신청자</th><th>구분</th><th>거래처</th><th>계정과목</th><th class="num">공급가</th><th class="num">세액</th><th class="num">합계</th></tr>
+          </thead>
+          <tbody id="settleBody"></tbody>
+          <tfoot>
+            <tr><td colspan="5">합계</td><td class="num" id="sumSupply">0</td><td class="num" id="sumVat">0</td><td class="num" id="sumTotal">0</td></tr>
+          </tfoot>
+        </table>
+      </div>
+      <div class="settle-side">
+        <div class="settle-stat"><span>이번 달 발주 건수</span><b id="settleCount">0</b></div>
+        <div class="settle-stat"><span>복리후생비 합계</span><b id="settleAmt">0원</b></div>
+        <button class="btn primary" id="btnCsv">세금계산서 리스트 추출 (CSV)</button>
+        <p class="hint">실제 운영 시 회계 시스템 업로드용 표준 양식으로 내보냅니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <p>본 화면은 포트폴리오 공개용 재현 데모입니다. 모든 이름·사번·거래처·금액은 가상의 더미 값이며 실제 개인정보·기업 비밀을 포함하지 않습니다.</p>
+    <p class="made">Original case: 사내 경조화환 주문 시스템 자동화 (GAS + MAKE) · 휴먼에러 0 · 반복 행정 90%↓</p>
+  </footer>
+</main>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="./app.js"></script>
+</body>
+</html>
